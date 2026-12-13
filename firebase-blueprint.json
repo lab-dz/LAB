@@ -1,0 +1,572 @@
+{
+  "entities": {
+    "chemical": {
+      "title": "Chemical Entity",
+      "description": "Represents a chemical substance in the laboratory inventory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Common name of the chemical" },
+        "formula": { "type": "string", "description": "Chemical formula" },
+        "casNumber": { "type": "string", "description": "CAS Registry Number" },
+        "concentration": { "type": "string", "description": "Concentration/Purity" },
+        "quantity": { "type": "number", "description": "Current quantity" },
+        "unit": { "type": "string", "description": "Unit of measurement (g, ml, etc.)" },
+        "location": { "type": "string", "description": "Storage location" },
+        "hazardClass": { "type": "string", "description": "Hazard classification" },
+        "expiryDate": { "type": "string", "format": "date", "description": "Expiry date" },
+        "ghs": { "type": "array", "items": { "type": "string" }, "description": "GHS pictograms" },
+        "updatedAt": { "type": "object", "description": "Firestore server timestamp" }
+      },
+      "required": ["name", "quantity", "unit"]
+    },
+    "equipment": {
+      "title": "Equipment Entity",
+      "description": "Represents laboratory tools, glassware, or technical devices.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["glassware", "tech", "optics", "measurement", "biology", "tools", "it_exao", "safety", "furniture", "other"] },
+        "serialNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["functional", "maintenance", "needs_inspection", "reserved", "in_storage", "broken", "missing", "written_off"] },
+        "totalQuantity": { "type": "number" },
+        "availableQuantity": { "type": "number" },
+        "brokenQuantity": { "type": "number" },
+        "location": { "type": "string" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["name", "type", "status", "totalQuantity"]
+    },
+    "teacher": {
+      "title": "Teacher Entity",
+      "description": "Information about teachers using the laboratory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "subject": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "activity_request": {
+      "title": "Activity Request Entity",
+      "description": "A request made by a teacher to prepare a laboratory activity.",
+      "type": "object",
+      "properties": {
+        "teacherName": { "type": "string" },
+        "activityTitle": { "type": "string" },
+        "executionDate": { "type": "string", "format": "date" },
+        "timing": { "type": "string" },
+        "equipItems": { "type": "array" },
+        "chemItems": { "type": "array" },
+        "status": { "type": "string" }
+      },
+      "required": ["teacherName", "activityTitle"]
+    },
+    "loan_request": {
+      "title": "Loan Request Entity",
+      "description": "A request for borrowing equipment.",
+      "type": "object",
+      "properties": {
+        "teacherName": { "type": "string" },
+        "items": { "type": "array" },
+        "requestDate": { "type": "string", "format": "date" },
+        "returnDate": { "type": "string", "format": "date" }
+      }
+    },
+    "settings": {
+      "title": "User Settings Entity",
+      "description": "User profile and institution settings.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "username": { "type": "string", "description": "Unique lowercase login username" },
+        "normalizedUsername": { "type": "string", "description": "Normalized lowercase username key" },
+        "phone": { "type": "string", "description": "Normalized E.164 phone number (+213...)" },
+        "normalizedPhone": { "type": "string", "description": "Normalized phone number for uniqueness and login" },
+        "school": { "type": "string" },
+        "directorate": { "type": "string" },
+        "commune": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "profilePhoto": { "type": "string" },
+        "levels": { "type": "array" }
+      }
+    },
+    "login_alias": {
+      "title": "Login Alias Index Entity",
+      "description": "Uniqueness-enforced lookup mapping a normalized username (u_*) or phone number (p_*) to a user UID and sign-in email.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "kind": { "type": "string", "enum": ["username", "phone"] },
+        "updatedAt": { "type": "object", "description": "Firestore server timestamp" }
+      },
+      "required": ["uid", "email", "kind", "updatedAt"]
+    },
+    "log": {
+      "title": "Activity Log Entity",
+      "description": "System usage logs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "module": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "object" }
+      }
+    },
+    "legislation": {
+      "title": "Legislation Entity",
+      "description": "School legislation documents, circulars, decrees, and laws.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "reference": { "type": "string" },
+        "date": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileName": { "type": "string" },
+        "storageType": { "type": "string" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["title", "category"]
+    },
+    "system_announcement": {
+      "title": "System Announcement Entity",
+      "description": "Platform-wide ministerial and technical announcements published by the project owner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["urgent", "technical", "pedagogical", "update"] },
+        "priority": { "type": "string", "enum": ["normal", "high"] },
+        "authorName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["title", "message"]
+    },
+    "diagnostic_log": {
+      "title": "Diagnostic Log Entity",
+      "description": "Firestore connectivity and client diagnostic test entries.",
+      "type": "object",
+      "properties": {
+        "testBy": { "type": "string" },
+        "message": { "type": "string" },
+        "databaseId": { "type": "string" },
+        "userAgent": { "type": "string" },
+        "timestamp": { "type": "object" }
+      }
+    },
+    "purchase_order": {
+      "title": "Purchase Order Entity",
+      "description": "Laboratory budget purchase order per school.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "total": { "type": "number" },
+        "status": { "type": "string" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "object" }
+      }
+    },
+    "delegated_admin": {
+      "title": "Delegated Legislation Admin Entity",
+      "description": "Owner-managed delegated legislation administrator records.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "active": { "type": "boolean" },
+        "grantedBy": { "type": "string" },
+        "updatedAt": { "type": "object" }
+      }
+    },
+    "system_config": {
+      "title": "Global System Configuration Entity",
+      "description": "Platform-wide maintenance mode, feature flags, and dynamic role route overrides.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" },
+        "maintenanceEta": { "type": "string" },
+        "readOnlyMode": { "type": "boolean" },
+        "enforceStatutorySetup": { "type": "boolean" },
+        "features": { "type": "object" },
+        "roleRouteOverrides": { "type": "object" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "object" }
+      }
+    },
+    "admin_audit_log": {
+      "title": "Owner Audit Log Entity",
+      "description": "Immutable audit trail of central admin actions executed by the project owner.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetIds": { "type": "array", "items": { "type": "string" } },
+        "summary": { "type": "string" },
+        "details": { "type": "object" },
+        "timestamp": { "type": "object" }
+      }
+    },
+    "safety_incident": {
+      "title": "Safety Incident Entity",
+      "description": "Laboratory safety incidents and resolutions per school.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "severity": { "type": "string" },
+        "status": { "type": "string" },
+        "date": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "glassware_model": {
+      "title": "Glassware Catalog Model Entity",
+      "description": "Custom, AI-identified, or auto-detected glassware catalog models with studio photography.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "designationFr": { "type": "string" },
+        "type": { "type": "string" },
+        "category": { "type": "string" },
+        "categoryAr": { "type": "string" },
+        "imageKey": { "type": "string" },
+        "image": { "type": "string" },
+        "material": { "type": "string" },
+        "capacities": { "type": "array", "items": { "type": "string" } },
+        "defaultCapacity": { "type": "string" },
+        "precisionClass": { "type": "string" },
+        "thermalResistance": { "type": "string" },
+        "primaryUses": { "type": "string" },
+        "careAndSafety": { "type": "string" },
+        "defaultUnit": { "type": "string" },
+        "defaultLocation": { "type": "string" },
+        "suggestedQuantity": { "type": "number" },
+        "keywords": { "type": "array", "items": { "type": "string" } },
+        "isCustom": { "type": "boolean" },
+        "isAutoDetected": { "type": "boolean" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["id", "nameAr", "designationFr", "type", "category"]
+    },
+    "glassware_studio_image": {
+      "title": "Approved Studio Glassware Image Library Entity",
+      "description": "Web-searched or studio-normalized glassware photographs saved to expand the approved studio gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "key": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "labelAr": { "type": "string", "maxLength": 180 },
+        "labelFr": { "type": "string", "maxLength": 180 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "heating_mixing",
+            "volumetric_measuring",
+            "titration_pipetting",
+            "tubes_rods",
+            "distillation_separation",
+            "biology_containers",
+            "storage_general"
+          ]
+        },
+        "image": { "type": "string", "maxLength": 450000 },
+        "sourceUrl": { "type": "string", "maxLength": 1024 },
+        "sourcePageUrl": { "type": "string", "maxLength": 1024 },
+        "sourceName": { "type": "string", "maxLength": 120 },
+        "license": { "type": "string", "maxLength": 120 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "object" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["id", "key", "labelAr", "labelFr", "category", "image", "createdBy", "updatedAt"]
+    },
+    "teacher_claim": {
+      "title": "Teacher Claim Index Entity",
+      "description": "Verification index mapping normalized functional code to school, teacher metadata, and claimed Firebase Auth UID (without exposing PII email/phone).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 64 },
+        "functionalCode": { "type": "string", "maxLength": 64 },
+        "schoolId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 150 },
+        "subject": { "type": "string" },
+        "rank": { "type": "string" },
+        "levels": { "type": "array", "items": { "type": "string" } },
+        "institution": { "type": "string" },
+        "claimed": { "type": "boolean" },
+        "claimedUid": { "type": "string", "maxLength": 128 },
+        "claimedEmailHint": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["code", "schoolId", "teacherId"]
+    },
+    "stored_blob": {
+      "title": "Stored File Blob Entity",
+      "description": "Metadata for chunked file storage owned by a user or school.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "size": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["name", "totalChunks", "ownerId"]
+    },
+    "stored_blob_chunk": {
+      "title": "Stored File Chunk Entity",
+      "description": "Chunk slice of a stored file blob with inherited ownerId and schoolId.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "schoolId": { "type": "string" }
+      },
+      "required": ["index", "data", "ownerId"]
+    },
+    "user_admin_document": {
+      "title": "User Administrative Document Entity",
+      "description": "Saved administrative correspondence, minutes, or certificates scoped by userId and schoolId.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "formatType": { "type": "string" },
+        "reference": { "type": "string" },
+        "date": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string" },
+        "userId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "createdAt": { "type": "object" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["title", "userId"]
+    },
+    "registered_school": {
+      "title": "Registered School Entity",
+      "description": "Registered Algerian educational institution profile and director reference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "normalizedName": { "type": "string" },
+        "educationLevel": { "type": "string", "enum": ["CEM", "Lycée", "Autre"] },
+        "directorate": { "type": "string" },
+        "wilaya": { "type": "string" },
+        "commune": { "type": "string" },
+        "directorUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["name", "wilaya", "directorate", "status"]
+    },
+    "support_ticket": {
+      "title": "Support Ticket Entity",
+      "description": "Support requests and suggestions submitted by authenticated staff.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["userId", "message"]
+    },
+    "purchase_request": {
+      "title": "Purchase Request Entity",
+      "description": "Laboratory supply purchase requests scoped by userId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "items": { "type": "array" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["userId"]
+    },
+    "user_ai_secret": {
+      "title": "Encrypted Per-User AI Key Secret Entity",
+      "description": "Server-only AES-256-GCM encrypted Gemini API key envelope stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "encryptedKey": { "type": "string" },
+        "iv": { "type": "string" },
+        "authTag": { "type": "string" },
+        "keyLast4": { "type": "string", "maxLength": 8 },
+        "keyVersion": { "type": "number" },
+        "verifiedAt": { "type": "object" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["uid", "encryptedKey", "iv", "authTag", "keyLast4", "keyVersion", "updatedAt"]
+    },
+    "generic_school_record": {
+      "title": "School Operational Record Entity",
+      "description": "School-scoped operational records for reports, maintenance, schedules, classes, and usage logs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "updatedAt": { "type": "object" }
+      }
+    }
+  },
+  "firestore": {
+    "schools/{userId}/chemicals": {
+      "schema": "chemical",
+      "description": "User-isolated chemical inventory."
+    },
+    "schools/{userId}/equipment": {
+      "schema": "equipment",
+      "description": "User-isolated equipment inventory."
+    },
+    "schools/{userId}/legislation": {
+      "schema": "legislation",
+      "description": "User-isolated school legislation documents."
+    },
+    "schools/{userId}/teachers": {
+      "schema": "teacher",
+      "description": "User-isolated teacher list."
+    },
+    "schools/{userId}/activity_requests": {
+      "schema": "activity_request",
+      "description": "User-isolated activity requests."
+    },
+    "schools/{userId}/loan_requests": {
+      "schema": "loan_request",
+      "description": "User-isolated loan requests."
+    },
+    "schools/{userId}/logs": {
+      "schema": "log",
+      "description": "User-isolated activity logs (queryable by project owner via collectionGroup)."
+    },
+    "schools/{userId}/purchase_orders": {
+      "schema": "purchase_order",
+      "description": "School-isolated purchase orders (queryable by project owner via collectionGroup)."
+    },
+    "schools/{userId}/safety_incidents": {
+      "schema": "safety_incident",
+      "description": "School-isolated safety incidents (queryable by project owner via collectionGroup)."
+    },
+    "schools/{userId}/glassware_models": {
+      "schema": "glassware_model",
+      "description": "School-isolated custom, AI-added, and auto-detected glassware catalog models."
+    },
+    "schools/{userId}/glassware_studio_images": {
+      "schema": "glassware_studio_image",
+      "description": "School-isolated expanded approved studio glassware image gallery imported from web search or custom photos."
+    },
+    "schools/{userId}/glassware_inventory": {
+      "schema": "generic_school_record",
+      "description": "School-isolated glassware stock records."
+    },
+    "schools/{userId}/daily_reports": {
+      "schema": "generic_school_record",
+      "description": "School-isolated daily laboratory activity reports."
+    },
+    "schools/{userId}/reports": {
+      "schema": "generic_school_record",
+      "description": "School-isolated periodic statistical reports."
+    },
+    "schools/{userId}/maintenance": {
+      "schema": "generic_school_record",
+      "description": "School-isolated equipment maintenance and calibration logs."
+    },
+    "schools/{userId}/equipment_scrapping": {
+      "schema": "generic_school_record",
+      "description": "School-isolated scrapped equipment records."
+    },
+    "schools/{userId}/lab_schedule": {
+      "schema": "generic_school_record",
+      "description": "School-isolated laboratory session schedule reservations."
+    },
+    "schools/{userId}/student_classes": {
+      "schema": "generic_school_record",
+      "description": "School-isolated pedagogical student groups and classes."
+    },
+    "schools/{userId}/lab_usage_logs": {
+      "schema": "generic_school_record",
+      "description": "School-isolated laboratory usage and inventory consumption logs."
+    },
+    "settings/{userId}": {
+      "schema": "settings",
+      "description": "User-isolated settings profile."
+    },
+    "users/{userId}": {
+      "schema": "settings",
+      "description": "User profile, role, and account status."
+    },
+    "login_aliases/{aliasId}": {
+      "schema": "login_alias",
+      "description": "Unique username and normalized phone index for login resolution without enumeration."
+    },
+    "teacher_claims/{code}": {
+      "schema": "teacher_claim",
+      "description": "Functional code verification index for Firebase-Auth-backed teacher sign-in and account claiming."
+    },
+    "registered_schools/{schoolId}": {
+      "schema": "registered_school",
+      "description": "Registered school directory."
+    },
+    "stored_blobs/{fileId}": {
+      "schema": "stored_blob",
+      "description": "Owner/school-isolated stored file metadata."
+    },
+    "stored_blobs/{fileId}/chunks/{chunkId}": {
+      "schema": "stored_blob_chunk",
+      "description": "Owner/school-isolated stored file data chunks."
+    },
+    "user_admin_documents/{docId}": {
+      "schema": "user_admin_document",
+      "description": "User-scoped and school-accessible saved administrative documents."
+    },
+    "support_tickets/{ticketId}": {
+      "schema": "support_ticket",
+      "description": "User-scoped support tickets."
+    },
+    "purchase_requests/{requestId}": {
+      "schema": "purchase_request",
+      "description": "User-scoped purchase requests."
+    },
+    "admins/{adminId}": {
+      "schema": "delegated_admin",
+      "description": "Delegated public legislation editors managed exclusively by the project owner."
+    },
+    "system_announcements/{announcementId}": {
+      "schema": "system_announcement",
+      "description": "Targeted platform announcements managed exclusively by the project owner."
+    },
+    "system_config/{configId}": {
+      "schema": "system_config",
+      "description": "Global platform configuration, feature flags, and maintenance mode controlled exclusively by the project owner."
+    },
+    "admin_audit_logs/{logId}": {
+      "schema": "admin_audit_log",
+      "description": "Immutable owner governance audit trail."
+    },
+    "diagnostics_log/{diagnosticId}": {
+      "schema": "diagnostic_log",
+      "description": "Client diagnostic test records readable across all entries only by the project owner."
+    },
+    "user_ai_secrets/{userId}": {
+      "schema": "user_ai_secret",
+      "description": "Owner-strict per-user AES-256-GCM encrypted Gemini API key vault (ciphertext only; no listing or cross-user access)."
+    }
+  }
+}
